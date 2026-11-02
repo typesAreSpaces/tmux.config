@@ -1,4 +1,6 @@
-#!/bin/zsh
+#!/bin/bash
+
+set -euo pipefail
 
 gruvboxTheme(){
   BG1="colour237"
@@ -60,32 +62,39 @@ doomOneTheme(){
   FG_BELL="white"
 }
 
-setColor(){
-  gsed -i "s/BG1/$BG1/g" $TMUX_PATH/$1
-  gsed -i "s/BG1/$BG1/g" $TMUX_PATH/$1
-  gsed -i "s/FG1/$FG1/g" $TMUX_PATH/$1
-  gsed -i "s/FG_LEFT/$FG_LEFT/g" $TMUX_PATH/$1
-  gsed -i "s/BG_LEFT/$BG_LEFT/g" $TMUX_PATH/$1
-  gsed -i "s/ALERT/$ALERT/g" $TMUX_PATH/$1
-  gsed -i "s/FG_RIGHT1/$FG_RIGHT1/g" $TMUX_PATH/$1
-  gsed -i "s/FG_RIGHT2/$FG_RIGHT2/g" $TMUX_PATH/$1
-  gsed -i "s/FG_RIGHT3/$FG_RIGHT3/g" $TMUX_PATH/$1
-  gsed -i "s/BG_LINE/$BG_LINE/g" $TMUX_PATH/$1
-  gsed -i "s/FG_CURRENT/$FG_CURRENT/g" $TMUX_PATH/$1
-  gsed -i "s/FG_ACTIVITY/$FG_ACTIVITY/g" $TMUX_PATH/$1
-  gsed -i "s/FG_BELL/$FG_BELL/g" $TMUX_PATH/$1
+render_colors() {
+  local template="$1" output="$2" name
+  local -a substitutions=()
+  for name in BG1 FG1 FG_LEFT BG_LEFT ALERT FG_RIGHT1 FG_RIGHT2 FG_RIGHT3 BG_LINE FG_CURRENT FG_ACTIVITY FG_BELL; do
+    substitutions+=( -e "s/$name/${!name}/g" )
+  done
+  sed "${substitutions[@]}" "$template" > "$output"
 }
 
-setTheme(){
-  TMUX_PATH=$HOME/.config/tmux
-  cp $TMUX_PATH/tmux.meta.conf $TMUX_PATH/tmux.conf
-  cp $TMUX_PATH/scripts/right_status_meta.sh $TMUX_PATH/scripts/right_status.sh 
-  setColor tmux.conf
-  setColor /scripts/right_status.sh 
-  tmux source-file $TMUX_PATH/tmux.conf
+setTheme() {
+  local tmux_path
+  config_tmp=""
+  status_tmp=""
+  tmux_path="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+  command -v sed >/dev/null || { echo "sed is required" >&2; return 1; }
+  command -v tmux >/dev/null || { echo "tmux is required" >&2; return 1; }
+
+  config_tmp="$(mktemp "$tmux_path/.tmux.conf.XXXXXX")"
+  trap 'rm -f -- "$config_tmp" "${status_tmp:-}"' EXIT
+  status_tmp="$(mktemp "$tmux_path/scripts/.right_status.sh.XXXXXX")"
+  # Preserve template permissions while rendering both files before installation.
+  cp -p -- "$tmux_path/tmux.meta.conf" "$config_tmp"
+  cp -p -- "$tmux_path/scripts/right_status_meta.sh" "$status_tmp"
+  render_colors "$tmux_path/tmux.meta.conf" "$config_tmp"
+  render_colors "$tmux_path/scripts/right_status_meta.sh" "$status_tmp"
+  bash -n "$status_tmp"
+  mv -f -- "$config_tmp" "$tmux_path/tmux.conf"
+  mv -f -- "$status_tmp" "$tmux_path/scripts/right_status.sh"
+  trap - EXIT
+  tmux source-file "$tmux_path/tmux.conf"
 }
 
-case $1 in
+case "${1:-}" in
   "gruvbox")
     gruvboxTheme
     ;;
@@ -97,6 +106,10 @@ case $1 in
     ;;
   "doomone")
     doomOneTheme
+    ;;
+  *)
+    echo "Usage: ${0##*/} {gruvbox|nord|tokyo|doomone}" >&2
+    exit 2
     ;;
 esac
 
