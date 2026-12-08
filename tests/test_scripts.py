@@ -75,7 +75,9 @@ class ScriptTests(unittest.TestCase):
                 self.assertNotRegex(config + status,
                                     r'\b(?:BG1|FG1|FG_LEFT|BG_LEFT|ALERT|FG_RIGHT[123]|BG_LINE|FG_CURRENT|FG_ACTIVITY|FG_BELL)\b')
                 self.assertIn('Enmg@:Dsmg@:Clmg@:Cmg@', config)
-                self.assertIn('status-right-length 50', config)
+                self.assertIn('status-right-length 90', config)
+                self.assertIn("right_status.sh '#{session_id}'", config)
+                self.assertIn('background_pids.sh', status)
                 self.assertIn('display_power.sh', status)
                 self.assertTrue(os.access(self.repo / 'scripts/right_status.sh', os.X_OK))
         self.assertEqual(self.log.read_text().splitlines(),

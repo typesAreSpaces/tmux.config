@@ -36,6 +36,19 @@ theme selection. Invalid theme names and rendering failures leave active files
 unchanged. A reload failure returns a nonzero status; the generated files remain
 available for inspection.
 
+## Background processes
+
+The right status line shows background process IDs from all panes in the current
+tmux session, for example `BG 1234,5678`. It refreshes every second and disappears
+when no background processes remain. Up to three PIDs are shown, followed by
+`+N` for additional processes. The status area allows up to 90 characters.
+
+Detection uses process ancestry and terminal foreground process groups; it
+excludes pane shells, foreground processes, stopped jobs, and zombies. This
+includes sleeping background jobs such as `sleep 60 &` and background child
+processes. Fully detached or reparented daemons cannot be reliably attributed
+to their original pane and are omitted. Reload with prefix + `R` after changes.
+
 ## Checks
 
 ```sh
