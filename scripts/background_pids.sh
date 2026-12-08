@@ -31,11 +31,26 @@ printf '%s\n' "$processes" | awk -v roots="${pane_pids//$'\n'/ }" '
             }
             order[j + 1] = pid
         }
+        # Processes waiting on a foreground child (e.g. a nested shell) sit
+        # outside the foreground group but are not background jobs.
+        for (pid in parent) {
+            if (foreground[pid] <= 0 || group[pid] != foreground[pid]) continue
+            ancestor = parent[pid]
+            steps = 0
+            while (ancestor > 1 && !(ancestor in root) && !(ancestor in waiting) &&
+                   ancestor in parent && steps++ < size) {
+                waiting[ancestor] = 1
+                ancestor = parent[ancestor]
+            }
+        }
         for (i = 1; i <= size; i++) {
             pid = order[i]
-            # Ignore pane shells, foreground jobs, stopped jobs and zombies.
-            if (pid in root || foreground[pid] <= 0 ||
-                group[pid] == foreground[pid] || state[pid] ~ /[TZtX]/)
+            # Ignore pane shells, foreground jobs and their waiting ancestors,
+            # stopped jobs and zombies. Only the first stat character is the
+            # state; later letters are flags (macOS uses X for "traced").
+            if (pid in root || pid in waiting || foreground[pid] <= 0 ||
+                group[pid] == foreground[pid] ||
+                substr(state[pid], 1, 1) ~ /[TZtX]/)
                 continue
             ancestor = parent[pid]
             steps = 0

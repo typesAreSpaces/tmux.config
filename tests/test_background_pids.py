@@ -67,6 +67,27 @@ printf '%s\n' "$PANE_PIDS"
 '''
         self.assertEqual(self.run_script(), 'BG 110,220')
 
+    def test_nested_shell_waiting_on_foreground_is_not_background(self):
+        # Pane shell 100 -> nested shell 110 (own group) -> foreground 120,
+        # plus a real background job 130 started from the nested shell.
+        self.env['PROCESS_TABLE'] = '''
+100 9 100 120 Ss
+110 100 110 120 S
+120 110 120 120 S+
+130 110 130 120 S
+'''
+        self.assertEqual(self.run_script(), 'BG 130')
+
+    def test_only_first_state_character_is_the_state(self):
+        # macOS appends X for traced processes; Linux uses X/t as the state.
+        self.env['PROCESS_TABLE'] = '''
+100 9 100 100 Ss+
+110 100 110 100 SX
+111 100 111 100 X
+112 100 112 100 t
+'''
+        self.assertEqual(self.run_script(), 'BG 110')
+
     def test_no_jobs_or_session(self):
         self.env['PROCESS_TABLE'] = '100 9 100 100 Ss+\n'
         self.assertEqual(self.run_script(), '')
