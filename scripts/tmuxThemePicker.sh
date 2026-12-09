@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+# Theme colors are read indirectly via ${!name} in render_colors().
+# shellcheck disable=SC2034
 gruvboxTheme(){
   BG1="colour237"
   FG1="colour223"
@@ -17,6 +19,7 @@ gruvboxTheme(){
   FG_BELL="colour235"
 }
 
+# shellcheck disable=SC2034
 nordTheme(){
   BG1="brightblack"
   FG1="black"
@@ -32,6 +35,7 @@ nordTheme(){
   FG_BELL="colour235"
 }
 
+# shellcheck disable=SC2034
 tokyoTheme(){
   BG1="#1F2335"
   FG1="brightwhite"
@@ -47,6 +51,7 @@ tokyoTheme(){
   FG_BELL="colour235"
 }
 
+# shellcheck disable=SC2034
 doomOneTheme(){
   BG1="#282c34"
   FG1="white"
