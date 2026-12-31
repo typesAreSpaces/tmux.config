@@ -49,6 +49,17 @@ includes sleeping background jobs such as `sleep 60 &` and background child
 processes. Fully detached or reparented daemons cannot be reliably attributed
 to their original pane and are omitted. Reload with prefix + `R` after changes.
 
+## Marked pane
+
+When a pane is marked (prefix + `m`, or "Mark" in the right-click menus), its
+window shows a bookmark icon in the status bar, and the window switches to heavy
+pane borders with a `MARKED` label above the marked pane. The label also
+appears in single-pane windows. `scripts/mark_border.sh` applies this from the
+status line, because tmux has no hook for marking a pane, so the borders
+update within a second. Marking matters because commands such as
+`swap-window`, `swap-pane` and `join-pane` act on the marked pane when no
+source is given.
+
 ## Checks
 
 ```sh
